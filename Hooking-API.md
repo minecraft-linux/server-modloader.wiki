@@ -14,7 +14,7 @@ The `modloader_destroy_hook` function removes the hook specified by `hook`. `hoo
 
 ### Example
 ```c
-// #include <modloader/hook.h>
+#include <modloader/hook.h>
 
 const char* what_we_will_replace(int x) {
   return x == 0 ? "value is zero" : "value is not zero";
@@ -36,7 +36,7 @@ void init() {
 ## C++ API
 The library provides a simple C++ scoped-based hook (`modloader::AutoHook`), and a macro-based static hook API is built upon it:
 ```cpp
-#include <modloader/statichook.h>
+// #include <modloader/statichook.h>
 
 #define THook2(iname, ret, sym, args...) ...
 #define THook(ret, sym, args...) ...
