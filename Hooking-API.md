@@ -1,6 +1,8 @@
 ## C API
 The launcher provides the following basic C API for hooking:
 ```c
+#include <modloader/hook.h>
+
 modloader_hook_t *modloader_hook(void *sym, void *hook, void **orig);
 void modloader_destroy_hook(modloader_hook_t *hook);
 ```
@@ -30,3 +32,32 @@ void init() {
   printf("%s\n", what_we_will_replace(0)); // will print "value is not zero"
 }
 ```
+
+## C++ API
+The library provides a simple C++ scoped-based hook (`modloader::AutoHook`), and a macro-based static hook API is built upon it:
+```cpp
+#include <modloader/statichook.h>
+
+#define THook2(iname, ret, sym, args...) ...
+#define THook(ret, sym, args...) ...
+#define TClasslessInstanceHook2(iname, ret, sym, args...) ...
+#define TClasslessInstanceHook(ret, sym, args...) ...
+#define TInstanceHook2(iname, ret, sym, type, args...) ...
+#define TInstanceHook(ret, sym, type, args...) ...
+#define TStaticHook2(iname, ret, sym, type, args...) ...
+#define TStaticHook(ret, sym, type, args...) ...
+```
+- You should use **`THook`** for hooking global functions, that are not part of any class.
+- You should use **`TInstanceHook`** for hooking member functions. **Requires a full class declaration**
+   * Use **`TClasslessInstanceHook`** if you do not want to use a full class declaration
+- You should use **`TStaticHook`** for hooking static (class) functions. **Requires a full class declaration**
+   * Use **`TClasslessInstanceHook`** if you do not want to use a full class declaration
+
+**Requires a full class declaration** means that to use it you need to declare the class somewhere and include it (`class DedicatedServer { };` in an included header is OK, but a forward declaration like `class DedicatedServer;` is not enough).
+
+If you need to hook a function more than once within the same mod, you'll need to use the macros suffixed with 2, and pass different names as the first additional argument (eg. `MenuHudRenderHook` and `CoordinatesHudRenderHook`, make sure to maintain some sensible internal naming).
+
+**Usage explanations/examples**
+- **`THook`** - global C++ functions like `bool ON_MAIN_THREAD(void)`, C functions (eg. `printf`)
+- **`TInstanceHook`/`TClasslessInstanceHook`** - for functions that are part of a class and are not static, eg. `DedicatedServer::run()`
+- **`TStaticHook`/`THook`** - for functions that are part of a class and are static, eg. `Common::getServerVersionString()`
