@@ -47,6 +47,12 @@ The library provides a simple C++ scoped-based hook (`modloader::AutoHook`), and
 #define TStaticHook2(iname, ret, sym, type, args...) ...
 #define TStaticHook(ret, sym, type, args...) ...
 ```
+
+The macros hook the function with the **mangled** symbol name `sym`, with the return type of `ret` and with the specified `args`. In the case of `TInstanceHook` and `TStaticHook` a valid class name `type` must also be given.
+
+In the case of C++ executables, mangled symbol names start with `_ZN` and look like the following: `_ZN6Common22getServerVersionStringB5cxx11Ev`. C does not perform any sort of symbol mangling, and symbols marked as `extern "C"` in C++ are also not mangled.
+
+**Variants explanation**
 - You should use **`THook`** for hooking global functions, that are not part of any class.
 - You should use **`TInstanceHook`** for hooking member functions. **Requires a full class declaration**
    * Use **`TClasslessInstanceHook`** if you do not want to use a full class declaration
@@ -55,9 +61,28 @@ The library provides a simple C++ scoped-based hook (`modloader::AutoHook`), and
 
 **Requires a full class declaration** means that to use it you need to declare the class somewhere and include it (`class DedicatedServer { };` in an included header is OK, but a forward declaration like `class DedicatedServer;` is not enough).
 
-If you need to hook a function more than once within the same mod, you'll need to use the macros suffixed with 2, and pass different names as the first additional argument (eg. `MenuHudRenderHook` and `CoordinatesHudRenderHook`, make sure to maintain some sensible internal naming).
+
+
+If you need to hook a function more than once within the same mod, you'll need to use the macros suffixed with `2`, and pass different names as the first additional argument (eg. `MenuHudRenderHook` and `CoordinatesHudRenderHook`, make sure to maintain some sensible internal naming).
 
 **Usage explanations/examples**
 - **`THook`** - global C++ functions like `bool ON_MAIN_THREAD(void)`, C functions (eg. `printf`)
 - **`TInstanceHook`/`TClasslessInstanceHook`** - for functions that are part of a class and are not static, eg. `DedicatedServer::run()`
 - **`TStaticHook`/`THook`** - for functions that are part of a class and are static, eg. `Common::getServerVersionString()`
+
+### Example
+```cpp
+#include <modloader/statichook.h>
+
+extern "C" const char* what_we_will_replace(int x) {
+  return x == 0 ? "value is zero" : "value is not zero";
+}
+
+THook(const char*, what_we_will_replace, int x) {
+  return original(1337);
+}
+
+void init() {
+  printf("%s\n", what_we_will_replace(0)); // will print "value is not zero"
+}
+```
