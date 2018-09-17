@@ -1,7 +1,7 @@
 ## C API
 The launcher provides the following basic C API for hooking:
 ```c
-#include <modloader/hook.h>
+// #include <modloader/hook.h>
 
 modloader_hook_t *modloader_hook(void *sym, void *hook, void **orig);
 void modloader_destroy_hook(modloader_hook_t *hook);
@@ -14,7 +14,7 @@ The `modloader_destroy_hook` function removes the hook specified by `hook`. `hoo
 
 ### Example
 ```c
-#include <modloader/hook.h>
+// #include <modloader/hook.h>
 
 const char* what_we_will_replace(int x) {
   return x == 0 ? "value is zero" : "value is not zero";
