@@ -70,7 +70,7 @@ Let's expand the ProjectileComponent definition to the following:
 class Actor;
 class ProjectileComponent {
 public:
-  Actor* getEntity();
+  Actor& getEntity();
 };
 ```
 **Note: If you use any functions directly, like the above one, all arguments must exactly match the ones displayed in the IDA Exports section (not the guessed ones above the function mangled name). References are different from pointers, and it does matter whether the function is const or not**
@@ -109,7 +109,9 @@ public:
   void explode(BlockSource&, Actor*, Vec3 const&, float, bool, bool, float, bool);
 };
 ```
-Note that we have no idea what these arguments mean, and neither do I. For the purpose of this tutorial, I'll use random values, however, the meanings of these values can be figured out by analyzing X-Refs.
+Note that we have no idea what these arguments mean, and neither do I. The easiest way is to pick random values and see how they affect the game. You can also analize what the function does/see x-refs to see what arguments does the game code use, but this may or may not be worth the effort depending on the function complexity.
+
+*For the purpose of the tutorial, I decided to go with picking random values. My first attempt was to use (5.f, true, false, 0.f, false) as the values, however that resulted in the explosion being only visual and destroyed no blocks. So, keep experimenting!*
 
 ### Step 5: Putting it all together
 Okay, so now we know how to get the parameters needed to get this to work. Let's modify the hook to the following:
@@ -118,7 +120,7 @@ TInstanceHook(void, _ZN19ProjectileComponent5onHitERK9HitResult, ProjectileCompo
   Log::verbose(TAG, "ProjectileComponent::onHit");
   original(this, hitResult);
   Actor& entity = this->getEntity();
-  entity.getLevel()->explode(*entity.getRegion(), &entity, hitResult.getPos(), 5.f, true, false, 0.f, false);
+  entity.getLevel()->explode(*entity.getRegion(), nullptr, hitResult.getPos(), 5.f, /* fire */ false, /* damages blocks */ true, 1.f, true);
 }
 ```
 
