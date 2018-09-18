@@ -35,7 +35,7 @@ So how would we go about hooking `ProjectileComponent::onHit(HitResult const&)`?
 First we'll need to obtain the mangled name using IDA. Let's double click the function in IDA. IDA will open a graph view (you can switch to a full-text mode using space). No matter which mode you use you will see something looking like this:
 ![Screenshot of ProjectileComponent::onHit](http://mrarm.io/u/Clipboard%202018-09-18%2020-06-18.png)
 
-The string on the second and third line starting with `_ZN` is the mangled symbol name - in this case it's `_ZN19ProjectileComponent5onHitERK9HitResult`. This is the name you'll be using with the hooking framework. On the first line you can also see IDA trying to guess the return type and arguments. According to my experience however, this often fails badly, and don't ever assume that the information in the comment before the line with the mangled name is 100% correct. In this case, for example, the function return type is `void`, not `__int64`.
+The string on the second and third line starting with `_ZN` is the mangled symbol name - in this case it's `_ZN19ProjectileComponent5onHitERK9HitResult`. This is the name you'll be using with the hooking framework. On the first line you can also see IDA trying to guess the return type and arguments and whether the function is static or not. According to my experience however, this often fails badly, and don't ever assume that the information in the comment before the line with the mangled name is 100% correct. In this case, for example, the function return type is `void`, not `__int64`.
 
 ```cpp
 #include <modloader/log.h>
@@ -52,3 +52,26 @@ TClasslessInstanceHook(void, _ZN19ProjectileComponent5onHitERK9HitResult, HitRes
 ```
 
 Now let's compile the mod using the method of your choice ([see the first part of the tutorial](https://github.com/minecraft-linux/server-modloader/wiki/Making-mods-%231:-Basics-&-setting-up-the-SDK)) and start the server using `start_modloader.sh` ([see the homepage on how to set the modloader up](https://github.com/minecraft-linux/server-modloader/wiki)). Join the game, pick up a bow and shoot an arrow. You should see `Trace [ExplodingArrow] ProjectileComponent::onHit` being printed to the console.
+
+## Explosion
+
+So, first of all - we'll want to find the function responsible for explosions. Let's look for '::explode' in IDA:
+
+![Search results for ::explode](https://mrarm.io/u/Clipboard%202018-09-18%2020-14-01.png)
+
+We'll be using `Level::explode()`. But the real question is - where do we get the Level* pointer from? As well as the block source and block position? Let's go step by step here:
+
+#### Step 1
+Let's start by obtaining the `Actor*` pointer. First, let's look at the `ProjectileComponent::ProjectileComponent(Actor &)` constructor, which sounds like it'll store the pointer to `Actor` somewhere. 
+
+
+
+First, you'll need to know what `__fastcall` means. The Wikipedia article at https://en.wikipedia.org/wiki/X86_calling_conventions#System_V_AMD64_ABI says the following:
+"The first six integer or pointer arguments are passed in registers RDI, RSI, RDX, RCX, R8, R9 (R10 is used as a static chain pointer in case of nested functions), while XMM0, XMM1, XMM2, XMM3, XMM4, XMM5, XMM6 and XMM7 are used for certain floating point arguments. As in the Microsoft x64 calling convention, additional arguments are passed on the stack.". The first argument we have here is the `ProjectileComponent *__hidden this` pointer - passed as `rdi`. Basically, C++ passes the value of `this` as an argument. Then the normal arguments follow - and we have only one, and it is `Actor*` - which will therefore use the `rsi` register. Well, so let's look at the code of the function in IDA:
+![](https://mrarm.io/u/Screenshot%20from%202018-09-18%2020-27-54.png)
+
+TL;Dr of the above screenshot is that the `rsi` (`Actor&`) arguments gets stored after some register shuffle to [rsi+10h]. If you've been paying careful attention to what has been happening you must be asking, wait, what the hell? Wasn't `rsi` the `Actor&` argument in the first place? Indeed it was, but the rsi register also got shuffled, look at the following highlights:
+
+![](https://mrarm.io/u/Screenshot%20from%202018-09-18%2020-27-54-2.png)
+
+In the end it turns out that `rsi` at this point was what `rdi` was in the first place (which was the `this` argument) and that the `Actor &` gets stored at `this+0x10` (`h` stands for hex in the disassembly).
