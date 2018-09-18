@@ -12,6 +12,8 @@ Make sure to be ready to learn some amd64 assembly in the process ;) Note that H
 
 # Our first mod
 
+## Introduction
+
 First, make sure to read this page: [Hooking API](https://github.com/minecraft-linux/server-modloader/wiki/Hooking-API)
 
 The goal of this tutorial will be writing a simple mod that makes arrows explode.
@@ -27,4 +29,26 @@ You should be looking at the comment at the top of the screenshot - you can noti
 
 *Note: You're probably wondering how to find the functions quickly. Well, there's no simple way. My first try was to filter the IDA Exports tab with `Arrow::`, but this didn't result in any related matches.*
 
+## Hooking
 
+So how would we go about hooking `ProjectileComponent::onHit(HitResult const&)`?
+First we'll need to obtain the mangled name using IDA. Let's double click the function in IDA. IDA will open a graph view (you can switch to a full-text mode using space). No matter which mode you use you will see something looking like this:
+![Screenshot of ProjectileComponent::onHit](http://mrarm.io/u/Clipboard%202018-09-18%2020-06-18.png)
+
+The string on the second and third line starting with `_ZN` is the mangled symbol name - in this case it's `_ZN19ProjectileComponent5onHitERK9HitResult`. This is the name you'll be using with the hooking framework. On the first line you can also see IDA trying to guess the return type and arguments. According to my experience however, this often fails badly, and don't ever assume that the information in the comment before the line with the mangled name is 100% correct. In this case, for example, the function return type is `void`, not `__int64`.
+
+```cpp
+#include <modloader/log.h>
+#include <modloader/statichook.h>
+using namespace modloader;
+
+#define TAG "ExplodingArrow"
+
+class HitResult;
+TClasslessInstanceHook(void, _ZN19ProjectileComponent5onHitERK9HitResult, HitResult const& hitResult) {
+  Log::verbose(TAG, "ProjectileComponent::onHit");
+  original(this, hitResult);
+}
+```
+
+Now let's compile the mod using the method of your choice ([see the first part of the tutorial](https://github.com/minecraft-linux/server-modloader/wiki/Making-mods-%231:-Basics-&-setting-up-the-SDK)) and start the server using `start_modloader.sh` ([see the homepage on how to set the modloader up](https://github.com/minecraft-linux/server-modloader/wiki)). Join the game, pick up a bow and shoot an arrow. You should see `Trace [ExplodingArrow] ProjectileComponent::onHit` being printed to the console.
