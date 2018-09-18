@@ -26,10 +26,10 @@ The following example uses the C++ logging API instead of the C one (save it as 
 using namespace modloader;
   
 extern "C" void modloader_on_server_start(void* serverInstance) {
-  modloader::Log::verbose("TestMod", "Server has been started!");
+  Log::verbose("TestMod", "Server has been started!");
 }
 ```
-You can compile it using `g++ main.cpp -std=c++11 -I ${MODLOADER_SDK}/include/ -L ${MODLOADER_SDK}/lib -lserver_modloader -shared -o libTestMod.so`. Make sure to define `MODLOADER_SDK` before running this command.
+You can compile it using `g++ main.cpp -std=c++11 -I ${MODLOADER_SDK}/include/ -L ${MODLOADER_SDK}/lib/ -lserver_modloader -shared -fPIC -o libTestMod.so`. Make sure to define `MODLOADER_SDK` before running this command.
 You should then copy libTestMod.so to the server mods/ directory.
 
 Please note that it is heavily recommeded to use CMake instead of plainly compiling the mod using the command line `g++` executable.
