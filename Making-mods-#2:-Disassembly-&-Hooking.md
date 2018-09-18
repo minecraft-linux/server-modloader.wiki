@@ -62,7 +62,29 @@ So, first of all - we'll want to find the function responsible for explosions. L
 
 We'll be using `Level::explode()`. But the real question is - where do we get the Level* pointer from? As well as the block source and block position? Let's go step by step here:
 
-#### Step 1: Actor*
+### Step 1: Actor*
+We have the following function: `ProjectileComponent::getEntity()` that returns us a `Actor*`. The function is not called `getActor()` because Mojang didn't fully manage to refactor Entity to Actor a few versions ago.
+
+Let's expand the ProjectileComponent definition to the following:
+```cpp
+class ProjectileComponent {
+public:
+  Actor* getEntity();
+};
+```
+
+### Step 2: Level* and BlockSource*
+This step will also be easy, because we have very nice functions that return us the actor's Level* and BlockSource*!
+They're correspondingly `Level* Actor::getLevel();` and `BlockSource* getRegion() const;`. Let's expand the Actor definition to the following:
+```cpp
+class Actor {
+public:
+  BlockSource* getRegion() const;
+  Level* getLevel();
+};
+```
+
+### Bonus section - Step 1: Finding Actor* the hard way
 Let's start by obtaining the `Actor*` pointer. First, let's look at the `ProjectileComponent::ProjectileComponent(Actor &)` constructor, which sounds like it'll store the pointer to `Actor` somewhere. 
 
 
@@ -84,16 +106,5 @@ class ProjectileComponent {
 public:
   char filler[0x10];
   Actor& actor;
-};
-```
-
-### Step 2: Level* and BlockSource*
-This step will be easy, because we have very nice functions that return us the actor's Level* and BlockSource*!
-They're correspondingly `Level* Actor::getLevel();` and `BlockSource* getRegion() const;`. Let's expand the Actor definition to the following:
-```
-class Actor {
-public:
-  BlockSource* getRegion() const;
-  Level* getLevel();
 };
 ```
