@@ -109,7 +109,7 @@ public:
   void explode(BlockSource&, Actor*, Vec3 const&, float, bool, bool, float, bool);
 };
 ```
-Note that we have no idea what these arguments mean, and neither do I. The easiest way is to pick random values and see how they affect the game. You can also analize what the function does/see x-refs to see what arguments does the game code use, but this may or may not be worth the effort depending on the function complexity.
+Note that we have no idea what these arguments mean, as we don't have the names. The easiest way is to pick random values and see how they affect the game. You can also analize what the function does/see x-refs to see what arguments does the game code use, but this may or may not be worth the effort depending on the function complexity.
 
 *For the purpose of the tutorial, I decided to go with picking random values. My first attempt was to use (5.f, true, false, 0.f, false) as the values, however that resulted in the explosion being only visual and destroyed no blocks. So, keep experimenting!*
 
@@ -172,7 +172,7 @@ Let's start by obtaining the `Actor*` pointer. First, let's look at the `Project
 
 
 
-First, you'll need to know what `__fastcall` means. The Wikipedia article at https://en.wikipedia.org/wiki/X86_calling_conventions#System_V_AMD64_ABI says the following:
+First, you'll need to know the so-called calling convention (the way arguments are passed to function, values returned, etc.). The Wikipedia article at https://en.wikipedia.org/wiki/X86_calling_conventions#System_V_AMD64_ABI says the following:
 "The first six integer or pointer arguments are passed in registers RDI, RSI, RDX, RCX, R8, R9 (R10 is used as a static chain pointer in case of nested functions), while XMM0, XMM1, XMM2, XMM3, XMM4, XMM5, XMM6 and XMM7 are used for certain floating point arguments. As in the Microsoft x64 calling convention, additional arguments are passed on the stack.". The first argument we have here is the `ProjectileComponent *__hidden this` pointer - passed as `rdi`. Basically, C++ passes the value of `this` as an argument. Then the normal arguments follow - and we have only one, and it is `Actor*` - which will therefore use the `rsi` register. Well, so let's look at the code of the function in IDA:
 ![](https://mrarm.io/u/Screenshot%20from%202018-09-18%2020-27-54.png)
 
