@@ -44,8 +44,9 @@ using namespace modloader;
 
 #define TAG "ExplodingArrow"
 
+class ProjectileComponent {};
 class HitResult;
-TClasslessInstanceHook(void, _ZN19ProjectileComponent5onHitERK9HitResult, HitResult const& hitResult) {
+TInstanceHook(void, _ZN19ProjectileComponent5onHitERK9HitResult, ProjectileComponent, HitResult const& hitResult) {
   Log::verbose(TAG, "ProjectileComponent::onHit");
   original(this, hitResult);
 }
@@ -61,7 +62,7 @@ So, first of all - we'll want to find the function responsible for explosions. L
 
 We'll be using `Level::explode()`. But the real question is - where do we get the Level* pointer from? As well as the block source and block position? Let's go step by step here:
 
-#### Step 1
+#### Step 1: Actor*
 Let's start by obtaining the `Actor*` pointer. First, let's look at the `ProjectileComponent::ProjectileComponent(Actor &)` constructor, which sounds like it'll store the pointer to `Actor` somewhere. 
 
 
@@ -75,3 +76,24 @@ TL;Dr of the above screenshot is that the `rsi` (`Actor&`) arguments gets stored
 ![](https://mrarm.io/u/Screenshot%20from%202018-09-18%2020-27-54-2.png)
 
 In the end it turns out that `rsi` at this point was what `rdi` was in the first place (which was the `this` argument) and that the `Actor &` gets stored at `this+0x10` (`h` stands for hex in the disassembly).
+
+Let's expand the ProjectileComponent definition to the following:
+```cpp
+class Actor;
+class ProjectileComponent {
+public:
+  char filler[0x10];
+  Actor& actor;
+};
+```
+
+### Step 2: Level* and BlockSource*
+This step will be easy, because we have very nice functions that return us the actor's Level* and BlockSource*!
+They're correspondingly `Level* Actor::getLevel();` and `BlockSource* getRegion() const;`. Let's expand the Actor definition to the following:
+```
+class Actor {
+public:
+  BlockSource* getRegion() const;
+  Level* getLevel();
+};
+```
