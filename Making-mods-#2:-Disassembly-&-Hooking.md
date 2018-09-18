@@ -93,7 +93,7 @@ public:
 There's a function called `HitResult::getPos() const` and it returns a `Vec3 const&` (You can figure that out by guessing or analyzing the function/constructor).
 
 Let's define Vec3 and HitResult in our header:
-```
+```cpp
 class Vec3;
 class HitResult {
 public:
@@ -102,8 +102,8 @@ public:
 ```
 
 ### Step 4: Define the `explode` function
-Let's define the explode function in the Level (replace `class Level;` with the following):
-```
+Let's define the explode function in the Level (append it after all the other definitions):
+```cpp
 class Level {
 public:
   void explode(BlockSource&, Actor*, Vec3 const&, float, bool, bool, float, bool);
@@ -115,7 +115,47 @@ Note that we have no idea what these arguments mean, and neither do I. The easie
 
 ### Step 5: Putting it all together
 Okay, so now we know how to get the parameters needed to get this to work. Let's modify the hook to the following:
+```cpp
+TInstanceHook(void, _ZN19ProjectileComponent5onHitERK9HitResult, ProjectileComponent, HitResult const& hitResult) {
+  Log::verbose(TAG, "ProjectileComponent::onHit");
+  original(this, hitResult);
+  Actor& entity = this->getEntity();
+  entity.getLevel()->explode(*entity.getRegion(), nullptr, hitResult.getPos(), 5.f, /* fire */ false, /* damages blocks */ true, 1.f, true);
+}
 ```
+<details>
+<summary>Show the full code</summary>
+<p>
+
+```cpp
+#include <modloader/log.h>
+#include <modloader/statichook.h>
+using namespace modloader;
+
+#define TAG "ExplodingArrow"
+
+class Vec3;
+class BlockSource;
+class Level;
+class HitResult {
+public:
+  Vec3 const& getPos() const;
+};
+class Actor {
+public:
+  BlockSource* getRegion() const;
+  Level* getLevel();
+};
+class ProjectileComponent {
+public:
+  Actor& getEntity();
+};
+class Level {
+public:
+  void explode(BlockSource&, Actor*, Vec3 const&, float, bool, bool, float, bool);
+};
+
+class HitResult;
 TInstanceHook(void, _ZN19ProjectileComponent5onHitERK9HitResult, ProjectileComponent, HitResult const& hitResult) {
   Log::verbose(TAG, "ProjectileComponent::onHit");
   original(this, hitResult);
@@ -124,7 +164,10 @@ TInstanceHook(void, _ZN19ProjectileComponent5onHitERK9HitResult, ProjectileCompo
 }
 ```
 
-### Bonus section - Step 1: Finding Actor* the hard way
+</p>
+</details>
+
+### Bonus section (recommended to read) - Step 1: Finding Actor* the hard way
 Let's start by obtaining the `Actor*` pointer. First, let's look at the `ProjectileComponent::ProjectileComponent(Actor &)` constructor, which sounds like it'll store the pointer to `Actor` somewhere. 
 
 
