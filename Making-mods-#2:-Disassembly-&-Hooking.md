@@ -67,21 +67,59 @@ We have the following function: `ProjectileComponent::getEntity()` that returns 
 
 Let's expand the ProjectileComponent definition to the following:
 ```cpp
+class Actor;
 class ProjectileComponent {
 public:
   Actor* getEntity();
 };
 ```
+**Note: If you use any functions directly, like the above one, all arguments must exactly match the ones displayed in the IDA Exports section (not the guessed ones above the function mangled name). References are different from pointers, and it does matter whether the function is const or not**
 
 ### Step 2: Level* and BlockSource*
 This step will also be easy, because we have very nice functions that return us the actor's Level* and BlockSource*!
 They're correspondingly `Level* Actor::getLevel();` and `BlockSource* getRegion() const;`. Let's expand the Actor definition to the following:
 ```cpp
+class BlockSource;
+class Level;
 class Actor {
 public:
   BlockSource* getRegion() const;
   Level* getLevel();
 };
+```
+
+### Step 3: Getting the position from the HitResult
+
+There's a function called `HitResult::getPos() const` and it returns a `Vec3 const&` (You can figure that out by guessing or analyzing the function/constructor).
+
+Let's define Vec3 and HitResult in our header:
+```
+class Vec3;
+class HitResult {
+public:
+  Vec3 const& getPos() const;
+};
+```
+
+### Step 4: Define the `explode` function
+Let's define the explode function in the Level (replace `class Level;` with the following):
+```
+class Level {
+public:
+  void explode(BlockSource&, Actor*, Vec3 const&, float, bool, bool, float, bool);
+};
+```
+Note that we have no idea what these arguments mean, and neither do I. For the purpose of this tutorial, I'll use random values, however, the meanings of these values can be figured out by analyzing X-Refs.
+
+### Step 5: Putting it all together
+Okay, so now we know how to get the parameters needed to get this to work. Let's modify the hook to the following:
+```
+TInstanceHook(void, _ZN19ProjectileComponent5onHitERK9HitResult, ProjectileComponent, HitResult const& hitResult) {
+  Log::verbose(TAG, "ProjectileComponent::onHit");
+  original(this, hitResult);
+  Actor& entity = this->getEntity();
+  entity.getLevel()->explode(*entity.getRegion(), &entity, hitResult.getPos(), 5.f, true, false, 0.f, false);
+}
 ```
 
 ### Bonus section - Step 1: Finding Actor* the hard way
